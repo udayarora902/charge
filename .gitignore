@@ -1,0 +1,8 @@
+# Build output: build.sh produces Charge.app and the helper binary in build/
+Charge.app/
+build/
+
+# macOS / editors
+.DS_Store
+.vscode/
+.idea/
