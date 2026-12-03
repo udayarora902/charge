@@ -16,7 +16,7 @@ clang -O2 -Wall -Wno-multichar -target "$TARGET" helper.c -framework IOKit -o bu
 # Drop local symbols to keep the binaries small.
 strip -x "$APP/Contents/MacOS/Charge" build/local.charge.helper
 
-# Info.plist: LSUIElement keeps the app out of the Dock.
+# Info.plist: LSUIElement keeps the app out of the Dock; MallocSpaceEfficient lowers its memory use.
 cat > "$APP/Contents/Info.plist" <<PL
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -29,6 +29,7 @@ cat > "$APP/Contents/Info.plist" <<PL
   <key>CFBundleVersion</key><string>1.0</string>
   <key>LSMinimumSystemVersion</key><string>13.0</string>
   <key>LSUIElement</key><true/>
+  <key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>
 </dict></plist>
 PL
 # Ad-hoc sign the helper, then bundle it with its installer and the icon so the app can install it itself.
