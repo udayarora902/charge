@@ -1,6 +1,38 @@
-# Charge
+<p align="center">
+  <img src="assets/banner.svg" alt="Charge: free, open-source battery charge limiter for Apple Silicon MacBooks" width="100%">
+</p>
 
-A battery charge limiter for Apple Silicon MacBooks that lives in the menu bar. It offers the same features as AlDente Pro.
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4ADE80?style=flat-square" alt="MIT license"></a>
+  <img src="https://img.shields.io/badge/macOS-13%2B-E9ECEE?style=flat-square&logo=apple&logoColor=white" alt="macOS 13 or later">
+  <img src="https://img.shields.io/badge/Apple%20Silicon-native-E9ECEE?style=flat-square" alt="Apple Silicon">
+  <img src="https://img.shields.io/badge/Swift%20%2B%20C-menu%20bar%20app-F05138?style=flat-square&logo=swift&logoColor=white" alt="Swift and C">
+  <img src="https://img.shields.io/badge/idle-~10%20MB%20RAM%20%C2%B7%200%25%20CPU-7DD3FC?style=flat-square" alt="about 10 MB RAM and 0% CPU when idle">
+</p>
+
+<p align="center">
+  <b>Keep your MacBook's battery healthy by not charging it to 100% all day.</b><br>
+  A free, open-source battery charge limiter that lives in your menu bar.
+</p>
+
+<p align="center">
+  <a href="#setup">Install</a> · <a href="#features">Features</a> · <a href="#usage">Usage</a> · <a href="#why-it-works-this-way-macos-27-firmware">How it works</a> · <a href="#troubleshooting">Troubleshooting</a>
+</p>
+
+<p align="center">
+  <img src="assets/demo.gif" alt="Demo: clicking the Charge menu bar icon, setting the charge limit to 80%, the Mac using battery down to 80%, then holding there" width="100%">
+</p>
+
+## The problem it solves
+Lithium-ion batteries wear fastest when they sit at 100% and run warm, which is exactly what happens to a MacBook that lives on its charger. macOS's Optimized Battery Charging only guesses your routine, and recent firmware removed the SMC keys that older charge limiters relied on, so many of them quietly stopped working. Popular options that still work keep their advanced features behind a paid upgrade.
+
+Charge is a free, open-source alternative to tools like AlDente that works on current Apple Silicon firmware:
+- **Holds your battery at a limit** (80 to 100%) using macOS's own charge limit. No root needed, and it keeps working during sleep and when Charge isn't running.
+- **Goes further with an optional, locked-down helper:** limits down to 50%, discharging to the limit while plugged in, heat protection, calibration and MagSafe light control.
+- **Fails safe.** The charger is only ever cut on short leases, so a crash or sleep can never leave your Mac unable to charge.
+- **Stays out of the way:** about 10 MB of RAM and 0% CPU when idle. The helper only runs when it's needed.
+
+> Charge uses private macOS APIs and SMC keys. It was built and measured on the macOS 27 firmware described below. Use it at your own risk.
 
 ## Requirements
 - An Apple Silicon MacBook. The notes below describe the macOS 27 firmware this was built and measured on.
@@ -30,7 +62,7 @@ To remove the helper: `sudo ./install-helper.sh --uninstall`
 | Feature | How |
 |---|---|
 | Charge limit 80 / 85 / 90 / 95 / 100% | macOS's own Manual Charge Limit (private `PowerUI` API). It holds the level on AC without draining the battery. It needs no root, and it keeps working during sleep and when Charge isn't running. |
-| ★ Limits 50 / 60 / 70 / 75% | macOS's limit at 80%, plus sailing: the charger is cut at your limit and comes back at limit − sailing range (3/5/10%). |
+| ★ Limits 50 / 60 / 70 / 75% | macOS's limit at 80%, plus sailing: the charger is cut at your limit and comes back once the battery drops by the sailing range (3, 5 or 10%). |
 | ★ Discharge down to the limit | When plugged in and above the limit, the Mac runs on battery until it reaches the limit. |
 | Top up to 100% | A one-off full charge. It ends when you unplug. |
 | ★ Heat protection | Pauses charging when the battery is above 35 or 40 °C, with 2 °C of hysteresis. |
@@ -127,9 +159,9 @@ Apple removed the SMC keys that charge limiters used to stop charging (`CHTE`, `
 1. **macOS's own charge limit**, which accepts only 80 to 100% in steps of 5. It's the best option because it holds the charge without draining the battery, so Charge uses it whenever it can.
 2. **Cutting the charger** (SMC `CHIE`): the battery then powers the Mac. The root helper uses this for everything below 80%, and for discharging, heat protection and calibration.
 
-Measured on this Mac: when the battery is above the limit and the charger is connected, macOS itself runs the Mac from the battery (the charger supplies about 0 W) until the battery is back at the limit, then holds it there. So for 80–100% limits, discharging down to the limit works without the helper.
+Measured on this Mac: when the battery is above the limit and the charger is connected, macOS itself runs the Mac from the battery (the charger supplies about 0 W) until the battery is back at the limit, then holds it there. So for limits of 80 to 100%, discharging down to the limit works without the helper.
 
-For limits below 80% this means the battery drifts between limit − sailing and the limit, and while the Mac sleeps it can charge up to 80%. Every limiter on this firmware has the same constraint.
+For limits below 80% this means the battery drifts between your limit and a few percent below it, and while the Mac sleeps it can charge up to 80%. Every limiter on this firmware has the same constraint.
 
 ## Built to stay out of the way
 - **App:** about 10 MB of RAM and 0% CPU when idle. It's event-driven by battery notifications from IOKit; the only timers run while the menu is open, during a calibration hold, while the charger is held off, or while a fixed MagSafe light colour is chosen.
@@ -148,3 +180,14 @@ For limits below 80% this means the battery drifts between limit − sailing and
 - **Battery above a sub-80% limit after sleep.** Expected on this firmware: during sleep only macOS's 80% limit applies (see above).
 - **CLI `limit` / `topup` / `calibrate` do nothing.** The app must be running; these commands are forwarded to it.
 - **Health looks slightly off right after launch.** The Maximum Capacity figure is read from `system_profiler` in the background (at most once a day); until it arrives, Charge shows an estimate from the battery's raw capacity.
+
+## Contributing
+Issues and pull requests are welcome. If something misbehaves on your Mac, open an issue with the output of `Charge.app/Contents/MacOS/Charge status`, your Mac model and your macOS version.
+
+## Disclaimer and trademarks
+Charge relies on undocumented macOS interfaces that Apple can change at any time. It is provided as is, without warranty of any kind (see [LICENSE](LICENSE)).
+
+Apple, Mac, MacBook, macOS and MagSafe are trademarks of Apple Inc. AlDente is a trademark of its respective owner. Charge is an independent project. It is not affiliated with, endorsed by or sponsored by Apple or by the makers of any product named here. Other product names appear only to describe what Charge can be used instead of.
+
+## License
+[MIT](LICENSE) © 2026 Uday Arora
